@@ -1,11 +1,11 @@
-package com.uber.UberAuthService.controllers;
+package com.NeuroIndex.auth.controllers;
 
-import com.uber.UberAuthService.dtos.AuthRequestDto;
-import com.uber.UberAuthService.dtos.PassengerDto;
-import com.uber.UberAuthService.dtos.PassengerSignUpRequestDto;
-import com.uber.UberAuthService.services.AuthService;
-import com.uber.UberAuthService.services.JwtService;
-import com.uber.UberAuthService.services.UserDetailsServiceImpl;
+import com.NeuroIndex.auth.dtos.AuthRequestDto;
+import com.NeuroIndex.auth.dtos.UserDto;
+import com.NeuroIndex.auth.dtos.UserSignUpRequestDto;
+import com.NeuroIndex.auth.services.AuthService;
+import com.NeuroIndex.auth.services.JwtService;
+import com.NeuroIndex.auth.services.UserDetailsServiceImpl;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,9 +16,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -45,11 +47,10 @@ public class AuthController {
         this.jwtService = jwtService;
     }
 
-    @PostMapping("/signup/passenger")
-    public ResponseEntity<PassengerDto> signUpPassenger(@RequestBody PassengerSignUpRequestDto requestDto, HttpServletResponse response) {
-        PassengerDto passengerDto = authService.signUpPassenger(requestDto);
-        System.out.println(passengerDto);
-        if (passengerDto == null) {
+    @PostMapping("/signup/user")
+    public ResponseEntity<UserDto> signUpUser(@RequestBody UserSignUpRequestDto requestDto, HttpServletResponse response) {
+        UserDto userDto = authService.signUpUser(requestDto);
+        if (userDto == null) {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
         String token = jwtService.createToken(requestDto.getEmail());
@@ -60,24 +61,25 @@ public class AuthController {
                 .maxAge(cookieExpire)
                 .build();
         response.setHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-        return new ResponseEntity<>(passengerDto, HttpStatus.CREATED);
+        return new ResponseEntity<>(userDto, HttpStatus.CREATED);
     }
 
-    @PostMapping("/signin/passenger")
-    public ResponseEntity<?> signInPassenger(
+    @PostMapping("/signin/user")
+    public ResponseEntity<?> signInUser(
             @RequestBody AuthRequestDto authRequestDto,
             HttpServletRequest request,
             HttpServletResponse response
     ) {
-        log.info("Hey, i am here");
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        authRequestDto.getUsername(), authRequestDto.getPassword()
-                )
-        );
+        
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                    authRequestDto.getUsername(), authRequestDto.getPassword()));
+        } catch (BadCredentialsException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
         if (authentication.isAuthenticated()) {
-            System.out.println(authentication.getName());
 
             String token = jwtService.createToken(authentication.getName());
             ResponseCookie cookie = ResponseCookie.from("JwtToken", token)
@@ -94,14 +96,12 @@ public class AuthController {
     }
 
     @GetMapping("/validate")
-    public ResponseEntity<?> validatePassenger(HttpServletRequest request, Principal principal) {
-        System.out.println("Inside validate controller");
+    public ResponseEntity<?> validateUser(HttpServletRequest request, Principal principal) {
         Cookie[] cookies = request.getCookies();
         String token = null;
         for (Cookie cookie : cookies) {
             if (cookie.getName().equals("JwtToken")) {
                 token = cookie.getValue();
-                System.out.println(token);
             }
         }
         if (token == null) {
@@ -111,6 +111,12 @@ public class AuthController {
         if (!valid) {
             return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
         }
-        return new ResponseEntity<>(request.getHeader("Cookie"), HttpStatus.OK);
+        return ResponseEntity.ok(principal.getName());
+    }
+
+    @GetMapping("/bcrypt/{text}")
+    public String getCryptedPwd(@PathVariable("text") String password) {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        return encoder.encode(password);
     }
 }

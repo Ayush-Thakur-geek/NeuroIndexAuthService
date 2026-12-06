@@ -1,10 +1,11 @@
-package com.uber.UberAuthService.services;
+package com.NeuroIndex.auth.services;
 
-import com.uber.UberEntityService.models.Passenger;
-import com.uber.UberAuthService.repositories.PassengerRepository;
+import com.NeuroIndex.entity.models.User;
+import com.NeuroIndex.auth.repositories.UserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 @Service
+@Log4j2
 public class JwtService {
 
     @Value("${jwt.expiry}")
@@ -26,27 +28,26 @@ public class JwtService {
     @Value("${jwt.secret}")
     private String SECRET;
 
-    private PassengerRepository passengerRepository;
+    private UserRepository userRepository;
 
-    public JwtService(PassengerRepository passengerRepository) {
-        this.passengerRepository = passengerRepository;
+    public JwtService(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     public String createToken(String email) {
 
-        Optional<Passenger> passenger = passengerRepository.findPassengerByEmail(email);
+        Optional<User> user = userRepository.findUserByEmail(email);
 
-        System.out.println(passenger);
 
-        if (!passenger.isPresent()) {
+        if (!user.isPresent()) {
             throw new IllegalArgumentException("Invalid email");
         }
 
         Map<String, Object> payLoad = new HashMap<>();
         payLoad.put("email", email);
-        payLoad.put("name", passenger.get().getName());
-        payLoad.put("phoneNumber", passenger.get().getPhoneNumber());
-        payLoad.put("createdAt", passenger.get().getCreatedAt());
+        payLoad.put("userId", user.get().getId());
+        payLoad.put("username", user.get().getUsername());
+        payLoad.put("createdAt", user.get().getCreatedDate().toString());
 
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiry*1000L);
@@ -92,22 +93,21 @@ public class JwtService {
     }
 
     public Boolean validateToken(String token, String email) {
-        System.out.println("token validation: " + token);
         final String userEmailFetchedFromToken = extractEmail(token);
-        System.out.println("userEmailFetchedFromToken: " + userEmailFetchedFromToken);
-        System.out.println("correct email: " + userEmailFetchedFromToken.equals(email));
-        System.out.println("token expired: " + isTokenExpired(token));
         return userEmailFetchedFromToken.equals(email) && !isTokenExpired(token);
     }
 
-    public String validateTokenForOtherServices(String token) {
-        System.out.println("token validation: " + token);
-        final String userEmailFetchedFromToken = extractEmail(token);
-        if (isTokenExpired(token)) {
-            System.out.println("token expired");
-            return null;
+    public boolean validateTokenForOtherServices(String token) {
+        try {
+            if (isTokenExpired(token)) {
+                return false;
+            }
+
+        }  catch (Exception ex) {
+            log.error(ex);
+            return false;
         }
-        return userEmailFetchedFromToken;
+        return true;
     }
 
     private SecretKey getSECRET() {

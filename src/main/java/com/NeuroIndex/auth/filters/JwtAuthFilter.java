@@ -1,7 +1,7 @@
-package com.uber.UberAuthService.filters;
+package com.NeuroIndex.auth.filters;
 
-import com.uber.UberAuthService.services.JwtService;
-import com.uber.UberAuthService.services.UserDetailsServiceImpl;
+import com.NeuroIndex.auth.services.JwtService;
+import com.NeuroIndex.auth.services.UserDetailsServiceImpl;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -46,34 +46,24 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
         }
 
-        System.out.println("token: " + token);
 
         if (token == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
-        String email = jwtService.extractEmail(token);
-        System.out.println("email: " + email);
-
-        if (email != null) {
-            UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-            System.out.println("userDetails: " + userDetails);
-            System.out.println("username: " + userDetails.getUsername());
-            if (jwtService.validateToken(token, userDetails.getUsername())) {
-                UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
-                        new  UsernamePasswordAuthenticationToken(userDetails, null, null);
-                usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
-            } else {
-                System.out.println("Invalid token");
-            }
-        }
-        System.out.println("Filter Required");
         try {
-            filterChain.doFilter(request, response);
-        } catch (Exception e) {
-            e.printStackTrace();
+            String email = jwtService.extractEmail(token);
+            UserDetails user = userDetailsService.loadByEmail(email);
+            var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException |
+                 org.springframework.security.core.userdetails.UsernameNotFoundException ex) {
+            SecurityContextHolder.clearContext();
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
         }
+        filterChain.doFilter(request, response);
     }
 
     @Override

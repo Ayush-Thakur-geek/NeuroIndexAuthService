@@ -1,1 +1,5 @@
-rootProject.name = 'UberAuthService'
+rootProject.name = 'neuroindex-auth-service'
+
+if (file('../entity/settings.gradle').exists()) {
+    includeBuild('../entity')
+}

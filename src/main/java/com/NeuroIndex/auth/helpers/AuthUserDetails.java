@@ -1,21 +1,21 @@
-package com.uber.UberAuthService.helpers;
+package com.NeuroIndex.auth.helpers;
 
-import com.uber.UberEntityService.models.Passenger;
+import com.NeuroIndex.entity.models.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
 
-public class AuthPassengerDetails extends Passenger implements UserDetails {
+public class AuthUserDetails implements UserDetails {
 
     private final String username;
 
     private final String password;
 
-    public AuthPassengerDetails(Passenger passenger) {
-        this.username = passenger.getEmail();
-        this.password = passenger.getPassword();
+    public AuthUserDetails(User user) {
+        this.username = user.getEmail();
+        this.password = user.getPassword();
     }
 
     @Override
@@ -25,13 +25,11 @@ public class AuthPassengerDetails extends Passenger implements UserDetails {
 
     @Override
     public String getPassword() {
-        System.out.println("password: " +  this.password);
         return this.password;
     }
 
     @Override
     public String getUsername() {
-        System.out.println("email: " +  this.username);
         return this.username;
     }
 }

@@ -5,13 +5,13 @@ plugins {
     id 'maven-publish'
 }
 
-group = 'com.uber'
-version = '0.0.3-SNAPSHOT'
+group = 'com.NeuroIndex'
+version = '0.0.1-SNAPSHOT'
 description = 'Service to handle Authentication and Authorization'
 
 java {
 	toolchain {
-		languageVersion = JavaLanguageVersion.of(24)
+		languageVersion = JavaLanguageVersion.of(21)
 	}
 }
 
@@ -28,11 +28,6 @@ publishing {
         }
     }
 
-    repositories {
-        maven {
-            url = uri('C:\\Users\\Win\\Desktop\\projects\\uber\\Uber-Auth-Service')
-        }
-    }
 }
 
 
@@ -44,21 +39,15 @@ repositories {
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
-	implementation 'org.flywaydb:flyway-core'
-	implementation 'org.flywaydb:flyway-mysql'
-	implementation("org.flywaydb:flyway-mysql:11.11.0")
+    implementation 'com.NeuroIndex:entity:0.0.4-SNAPSHOT'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
-	// https://mvnrepository.com/artifact/io.jsonwebtoken/jjwt
 	implementation("io.jsonwebtoken:jjwt:0.12.7")
-    // https://mvnrepository.com/artifact/org.springframework.cloud/spring-cloud-starter-netflix-eureka-client
-    implementation("org.springframework.cloud:spring-cloud-starter-netflix-eureka-client:4.3.0")
 	compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
-	runtimeOnly 'com.mysql:mysql-connector-j'
+    runtimeOnly 'org.postgresql:postgresql'
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    implementation 'com.uber:UberEntityService:0.0.3-SNAPSHOT'
 }
 
 tasks.named('test') {

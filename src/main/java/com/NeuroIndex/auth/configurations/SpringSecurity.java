@@ -1,8 +1,9 @@
-package com.uber.UberAuthService.configurations;
+package com.NeuroIndex.auth.configurations;
 
-import com.uber.UberAuthService.filters.JwtAuthFilter;
-import com.uber.UberAuthService.services.UserDetailsServiceImpl;
+import com.NeuroIndex.auth.filters.JwtAuthFilter;
+import com.NeuroIndex.auth.services.UserDetailsServiceImpl;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -28,31 +29,28 @@ public class SpringSecurity {
         this.jwtAuthFilter = jwtAuthFilter;
     }
 
-    @Bean
-    public UserDetailsService userDetailsService() {
-        return new UserDetailsServiceImpl();
-    }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationProvider provider) throws Exception {
         http
                 .cors(AbstractHttpConfigurer::disable)
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/v1/auth/signup/**").permitAll()
                         .requestMatchers("/api/v1/auth/signin/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/bcrypt/{text}").permitAll()
                         .anyRequest().authenticated()
                 )
-                .authenticationProvider(authProvider())
+                .authenticationProvider(provider)
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
     @Bean
-    public AuthenticationProvider authProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService());
-        authProvider.setPasswordEncoder(passwordEncoder());
+    public AuthenticationProvider authProvider(UserDetailsService users) {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(users);
+        authProvider.setPasswordEncoder(bCryptPasswordEncoder());
 
         return authProvider;
     }
@@ -62,10 +60,6 @@ public class SpringSecurity {
         return config.getAuthenticationManager();
     }
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
 
     @Bean
     public BCryptPasswordEncoder bCryptPasswordEncoder() {
